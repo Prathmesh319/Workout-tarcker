@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Workout Tracker</title>
+
+<!-- FEATURE: Google Fonts for styling -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<style>
+  /* FEATURE: CSS variables — change colors here to retheme the whole app */
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222;
+    --border: #2e2e2e;
+    --accent: #c8f04a;
+    --accent-dark: #a8cc30;
+    --text: #f0f0f0;
+    --muted: #888;
+    --rest: #f0a04a;
+    --danger: #f04a4a;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* FEATURE: Top header with app title */
+  header {
+    padding: 1.5rem 1.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .app-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  /* FEATURE: Tab navigation — switches between Log / History / Summary */
+  .tabs { display: flex; }
+  .tab {
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+
+  main { padding: 1.5rem; max-width: 640px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* FEATURE: Input form — log exercise name, sets, reps, weight */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-grid.full { grid-template-columns: 1fr; }
+  label {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  input[type=text], input[type=number] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border 0.15s;
+  }
+  input:focus { border-color: var(--accent); }
+
+  /* FEATURE: Add Exercise button */
+  .btn {
+    width: 100%;
+    padding: 11px;
+    background: var(--accent);
+    color: #111;
+    font-weight: 600;
+    font-size: 14px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.15s;
+    margin-top: 4px;
+  }
+  .btn:hover { background: var(--accent-dark); }
+
+  /* FEATURE: Today's exercise list */
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 1.5rem 0 0.75rem;
+  }
+  .ex-list { display: flex; flex-direction: column; gap: 8px; }
+  .ex-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform: none; } }
+  .ex-name { font-weight: 500; font-size: 15px; }
+  .ex-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .ex-right { display: flex; align-items: center; gap: 8px; }
+
+  /* FEATURE: Personal Best (PB) badge — shown when weight is highest ever */
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 100px;
+    font-weight: 700;
+  }
+  .badge-pb { background: var(--accent); color: #111; }
+
+  /* FEATURE: Delete exercise button */
+  .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .del-btn:hover { color: var(--danger); background: #2a1a1a; }
+
+  /* FEATURE: Edit exercise button */
+  .edit-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .edit-btn:hover { color: var(--accent); background: #1e2a0f; }
+
+  /* FEATURE: Edit modal — popup form to update an exercise */
+  .edit-modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .edit-modal-overlay.open { display: flex; }
+  .edit-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    width: 90%;
+    max-width: 380px;
+  }
+  .edit-modal h3 {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+  .modal-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-cancel {
+    flex: 1; padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+  }
+  .btn-cancel:hover { border-color: var(--muted); color: var(--text); }
+  .btn-save { flex: 1; }
+
+  /* FEATURE: Rest day reminder banner */
+  .banner {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .banner-rest { background: #2a1f0f; border: 1px solid var(--rest); color: var(--rest); }
+  .banner-icon { font-size: 18px; }
+
+  /* FEATURE: Weekly summary stat cards (workouts, sets, exercises, volume) */
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 12px;
+    text-align: center;
+  }
+  .stat-val { font-family: 'Space Mono', monospace; font-size: 26px; color: var(--accent); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* FEATURE: Workout history grouped by date */
+  .day-group { margin-bottom: 1.5rem; }
+  .day-header {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* FEATURE: Personal bests table */
+  .pb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pb-table th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+  .pb-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .pb-table tr:last-child td { border-bottom: none; }
+  .pb-table td:last-child { color: var(--accent); font-family: 'Space Mono', monospace; font-weight: 700; }
+
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 2rem 0; }
+
+  /* FEATURE: Save and load data from file — export/import buttons */
+  .file-btns { display: flex; gap: 10px; margin-top: 1.5rem; }
+  .btn-outline {
+    flex: 1;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  #import-input { display: none; }
+</style>
+</head>
+<body>
+
+<!-- FEATURE: App header with tab navigation -->
+<header>
+  <div class="app-title">// WORKOUT TRACKER</div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('log', event)">Log</button>
+    <button class="tab" onclick="switchTab('history', event)">History</button>
+    <button class="tab" onclick="switchTab('summary', event)">Summary</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- FEATURE: Log Tab — add today's exercises -->
+  <div id="tab-log" class="section active">
+    <div style="margin-top:1rem;">
+
+      <!-- FEATURE: Exercise name input -->
+      <div class="form-grid full">
+        <div>
+          <label>Exercise Name</label>
+          <input type="text" id="ex-name" placeholder="e.g. Bench Press" />
+        </div>
+      </div>
+
+      <!-- FEATURE: Sets and reps inputs -->
+      <div class="form-grid">
+        <div>
+          <label>Sets</label>
+          <input type="number" id="ex-sets" placeholder="3" min="1" />
+        </div>
+        <div>
+          <label>Reps</label>
+          <input type="number" id="ex-reps" placeholder="10" min="1" />
+        </div>
+      </div>
+
+      <!-- FEATURE: Weight input -->
+      <div class="form-grid full">
+        <div>
+          <label>Weight (kg)</label>
+          <input type="number" id="ex-weight" placeholder="60" min="0" step="0.5" />
+        </div>
+      </div>
+
+      <!-- FEATURE: Add button — saves entry to localStorage -->
+      <button class="btn" onclick="addExercise()">+ Add Exercise</button>
+    </div>
+
+    <!-- FEATURE: Today's exercise list with PB badge, edit and delete buttons -->
+    <p class="section-label">Today's Workout</p>
+    <div class="ex-list" id="today-list"></div>
+  </div>
+
+  <!-- FEATURE: History Tab — all past workouts grouped by date -->
+  <div id="tab-history" class="section">
+    <div id="history-list" style="margin-top:1rem;"></div>
+  </div>
+
+  <!-- FEATURE: Summary Tab — weekly stats, rest day alert, personal bests, total volume -->
+  <div id="tab-summary" class="section">
+    <div style="margin-top:1rem;">
+      <div id="rest-banner"></div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <p class="section-label">Personal Bests</p>
+      <div id="pb-section"></div>
+      <!-- FEATURE: Save and load data from file — export as JSON, import from JSON -->
+      <p class="section-label" style="margin-top:1.5rem;">Data</p>
+      <div class="file-btns">
+        <button class="btn-outline" onclick="exportData()">⬇ Export to File</button>
+        <button class="btn-outline" onclick="document.getElementById('import-input').click()">⬆ Import from File</button>
+        <input type="file" id="import-input" accept=".json" onchange="importData(event)" />
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- FEATURE: Edit Modal — popup to update an existing exercise -->
+<div class="edit-modal-overlay" id="edit-overlay">
+  <div class="edit-modal">
+    <h3>// EDIT EXERCISE</h3>
+    <input type="hidden" id="edit-id" />
+    <div style="margin-bottom:10px;">
+      <label>Exercise Name</label>
+      <input type="text" id="edit-name" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div><label>Sets</label><input type="number" id="edit-sets" min="1" /></div>
+      <div><label>Reps</label><input type="number" id="edit-reps" min="1" /></div>
+    </div>
+    <div style="margin-bottom:4px;">
+      <label>Weight (kg)</label>
+      <input type="number" id="edit-weight" min="0" step="0.5" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeEdit()">Cancel</button>
+      <button class="btn btn-save" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // FEATURE: Get today's date as YYYY-MM-DD string
+  const today = () => new Date().toISOString().split('T')[0];
+
+  // FEATURE: Load all workout data from localStorage
+  function loadData() {
+    return JSON.parse(localStorage.getItem('wt_data') || '{}');
+  }
+
+  // FEATURE: Save all workout data to localStorage (persists on refresh)
+  function saveData(data) {
+    localStorage.setItem('wt_data', JSON.stringify(data));
+  }
+
+  // FEATURE: Tab switching — shows the right section, hides the rest
+  function switchTab(tab, event) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'history') renderHistory();
+    if (tab === 'summary') renderSummary();
+  }
+
+  // FEATURE: Calculate personal bests — highest weight ever per exercise across all dates
+  function getPBs(data) {
+    const pbs = {};
+    Object.values(data).flat().forEach(e => {
+      if (!pbs[e.name] || e.weight > pbs[e.name]) pbs[e.name] = e.weight;
+    });
+    return pbs;
+  }
+
+  // FEATURE: Add exercise — reads form, validates, saves to localStorage, re-renders list
+  function addExercise() {
+    const name = document.getElementById('ex-name').value.trim();
+    const sets = parseInt(document.getElementById('ex-sets').value);
+    const reps = parseInt(document.getElementById('ex-reps').value);
+    const weight = parseFloat(document.getElementById('ex-weight').value);
+
+    if (!name || !sets || !reps || isNaN(weight)) {
+      alert('Please fill in all fields.');
+      return;
+    }
+
+    const data = loadData();
+    const d = today();
+    if (!data[d]) data[d] = [];
+
+    // Each entry gets a unique id using timestamp
+    const entry = { name, sets, reps, weight, id: Date.now() };
+    data[d].push(entry);
+    saveData(data);
+
+    // Clear form inputs after adding
+    document.getElementById('ex-name').value = '';
+    document.getElementById('ex-sets').value = '';
+    document.getElementById('ex-reps').value = '';
+    document.getElementById('ex-weight').value = '';
+
+    renderToday();
+  }
+
+  // FEATURE: Delete exercise — removes entry by id from today's list
+  function deleteExercise(id) {
+    const data = loadData();
+    const d = today();
+    if (data[d]) data[d] = data[d].filter(e => e.id !== id);
+    saveData(data);
+    renderToday();
+  }
+
+  // FEATURE: Render today's exercise list with PB badge, edit and delete buttons
+  function renderToday() {
+    const data = loadData();
+    const pbs = getPBs(data);
+    const todayData = data[today()] || [];
+    const list = document.getElementById('today-list');
+
+    if (todayData.length === 0) {
+      list.innerHTML = '<p class="empty">No exercises logged today.</p>';
+      return;
+    }
+
+    list.innerHTML = todayData.map(e => {
+      // FEATURE: PB detection — badge shows if this weight matches the all-time best
+      const isPB = e.weight >= pbs[e.name];
+      return `
+        <div class="ex-item">
+          <div>
+            <div class="ex-name">${e.name}</div>
+            <div class="ex-meta">${e.sets} sets × ${e.reps} reps · ${e.weight} kg</div>
+          </div>
+          <div class="ex-right">
+            ${isPB ? '<span class="badge badge-pb">PB</span>' : ''}
+            <button class="edit-btn" onclick="openEdit(${e.id})">✎</button>
+            <button class="del-btn" onclick="deleteExercise(${e.id})">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // FEATURE: Render workout history — all dates sorted newest first
+  function renderHistory() {
+    const data = loadData();
+    const dates = Object.keys(data).sort((a, b) => b.localeCompare(a));
+    const container = document.getElementById('history-list');
+
+    if (dates.length === 0) {
+      container.innerHTML = '<p class="empty">No workouts logged yet.</p>';
+      return;
+    }
+
+    container.innerHTML = dates.map(d => {
+      const entries = data[d];
+      if (!entries || entries.length === 0) return '';
+      const label = d === today()
+        ? 'Today'
+        : new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      return `
+        <div class="day-group">
+          <div class="day-header">${label}</div>
+          <div class="ex-list">
+            ${entries.map(e => `
+              <div class="ex-item">
+                <div>
+                  <div class="ex-name">${e.name}</div>
+                  <div class="ex-meta">${e.sets} sets × ${e.reps} reps · ${e.weight} kg</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // FEATURE: Render summary — weekly stats, rest day banner, PB table, total volume
+  function renderSummary() {
+    const data = loadData();
+    const allDates = Object.keys(data).sort();
+    const pbs = getPBs(data);
+
+    // FEATURE: Weekly stats — filter only this week's dates
+    const now = new Date();
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - now.getDay());
+    const weekDates = allDates.filter(d => new Date(d) >= weekStart);
+
+    const weekWorkouts = weekDates.length;
+    const weekSets = weekDates.reduce((sum, d) => sum + (data[d] || []).reduce((s, e) => s + e.sets, 0), 0);
+    const weekExercises = weekDates.reduce((sum, d) => sum + (data[d] || []).length, 0);
+
+    // FEATURE: Total volume calculation = sets × reps × weight summed for the whole week
+    const weekVolume = weekDates.reduce((sum, d) =>
+      sum + (data[d] || []).reduce((s, e) => s + (e.sets * e.reps * e.weight), 0), 0);
+
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-card"><div class="stat-val">${weekWorkouts}</div><div class="stat-lbl">Workouts</div></div>
+      <div class="stat-card"><div class="stat-val">${weekSets}</div><div class="stat-lbl">Total Sets</div></div>
+      <div class="stat-card"><div class="stat-val">${weekExercises}</div><div class="stat-lbl">Exercises</div></div>
+      <div class="stat-card" style="grid-column:1/-1">
+        <div class="stat-val">${weekVolume.toLocaleString()} kg</div>
+        <div class="stat-lbl">Total Volume (sets × reps × weight)</div>
+      </div>
+    `;
+
+    // FEATURE: Rest day reminder — counts consecutive workout days going back from today
+    let streak = 0;
+    const check = new Date();
+    for (let i = 0; i < 10; i++) {
+      const d = check.toISOString().split('T')[0];
+      if (data[d] && data[d].length > 0) {
+        streak++;
+        check.setDate(check.getDate() - 1);
+      } else break;
+    }
+    document.getElementById('rest-banner').innerHTML = streak >= 3
+      ? `<div class="banner banner-rest"><span class="banner-icon">⚠</span> You've worked out ${streak} days in a row. Consider taking a rest day!</div>`
+      : '';
+
+    // FEATURE: Personal bests table — one row per exercise with highest weight ever
+    const pbEntries = Object.entries(pbs);
+    if (pbEntries.length === 0) {
+      document.getElementById('pb-section').innerHTML = '<p class="empty">No personal bests yet.</p>';
+    } else {
+      document.getElementById('pb-section').innerHTML = `
+        <table class="pb-table">
+          <thead><tr><th>#</th><th>Exercise</th><th>Best Weight</th></tr></thead>
+          <tbody>
+            ${pbEntries.map(([name, weight], i) => `
+              <tr><td>${i + 1}</td><td>${name}</td><td>${weight} kg</td></tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+  }
+
+  // FEATURE: Open edit modal — pre-fills form with the selected exercise's values
+  function openEdit(id) {
+    const data = loadData();
+    const entry = (data[today()] || []).find(e => e.id === id);
+    if (!entry) return;
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-name').value = entry.name;
+    document.getElementById('edit-sets').value = entry.sets;
+    document.getElementById('edit-reps').value = entry.reps;
+    document.getElementById('edit-weight').value = entry.weight;
+    document.getElementById('edit-overlay').classList.add('open');
+  }
+
+  // FEATURE: Close edit modal
+  function closeEdit() {
+    document.getElementById('edit-overlay').classList.remove('open');
+  }
+
+  // FEATURE: Save edited exercise — finds entry by id and updates it in localStorage
+  function saveEdit() {
+    const id = parseInt(document.getElementById('edit-id').value);
+    const name = document.getElementById('edit-name').value.trim();
+    const sets = parseInt(document.getElementById('edit-sets').value);
+    const reps = parseInt(document.getElementById('edit-reps').value);
+    const weight = parseFloat(document.getElementById('edit-weight').value);
+    if (!name || !sets || !reps || isNaN(weight)) { alert('Fill in all fields.'); return; }
+    const data = loadData();
+    const d = today();
+    data[d] = (data[d] || []).map(e => e.id === id ? { ...e, name, sets, reps, weight } : e);
+    saveData(data);
+    closeEdit();
+    renderToday();
+  }
+
+  // FEATURE: Close modal when clicking on the dark backdrop outside it
+  document.getElementById('edit-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeEdit();
+  });
+
+  // FEATURE: Export data to file — downloads all workout data as a .json file
+  function exportData() {
+    const data = loadData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'workout-data.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // FEATURE: Import data from file — reads a .json file and merges it into localStorage
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        const existing = loadData();
+        // Merge imported data with existing — imported dates override existing ones
+        const merged = { ...existing, ...imported };
+        saveData(merged);
+        alert('Data imported successfully!');
+        renderToday();
+      } catch {
+        alert('Invalid file. Please upload a valid workout JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    // Reset input so same file can be re-imported if needed
+    event.target.value = '';
+  }
+
+  // FEATURE: Initialize app — load and display today's data on page load
+  renderToday();
+</script>
+</body>
+</html>
